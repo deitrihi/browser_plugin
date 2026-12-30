@@ -1,4 +1,4 @@
-const FILES = ['vendor/turndown.js', 'src/clean.js', 'src/html.js', 'src/markdown.js', 'src/picker.js', 'src/panel.js', 'src/main.js'];
+const FILES = ['vendor/turndown.js', 'src/clean.js', 'src/html.js', 'src/markdown.js', 'src/styled.js', 'src/picker.js', 'src/panel.js', 'src/main.js'];
 
 async function start(tab) {
   try {

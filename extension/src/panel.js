@@ -14,7 +14,7 @@
       font: 14px/1.5 system-ui, sans-serif; }
     header, footer { display: flex; align-items: center; gap: 8px; }
     [role=tablist] { display: flex; gap: 4px; margin-right: auto; }
-    button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+    button { white-space: nowrap; font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
     button:hover { border-color: var(--accent); }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     [role=tab] { border-color: transparent; color: var(--sub); }
@@ -27,15 +27,16 @@
 
   const FORMATS = {
     markdown: { label: 'Markdown', ext: 'md', mime: 'text/markdown' },
-    html: { label: 'HTML', ext: 'html', mime: 'text/html' },
+    styled: { label: 'HTML (원본 스타일)', ext: 'html', mime: 'text/html' },
+    html: { label: 'HTML (구조만)', ext: 'html', mime: 'text/html' },
   };
 
   const fileName = (title, ext) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80).trim() || 'wiki'}.${ext}`;
 
-  NS.openPanel = ({ markdown, html, title, onReselect, onClose }) => {
+  NS.openPanel = ({ markdown, styled, html, title, onReselect, onClose }) => {
     const { host, shadow } = NS.mount(CSS);
     const el = NS.el;
-    const text = { markdown, html };
+    const text = { markdown, styled, html };
     let format = 'markdown';
     let edited = false;
 
@@ -54,7 +55,9 @@
     tablist.setAttribute('role', 'tablist');
     tablist.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      show(format === 'markdown' ? 'html' : 'markdown');
+      const names = Object.keys(FORMATS);
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      show(names[(names.indexOf(format) + step + names.length) % names.length]);
       tabs.find((t) => t.dataset.format === format).focus();
     });
 

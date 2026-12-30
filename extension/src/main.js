@@ -11,6 +11,7 @@
         const heading = cleaned.querySelector('h1, h2, h3')?.textContent.trim();
         NS.active = NS.openPanel({
           markdown: NS.toMarkdown(cleaned, page),
+          styled: NS.toStyledHtml(target, page),
           html: NS.toHtml(cleaned, page),
           title: heading || document.title,
           onReselect: select,

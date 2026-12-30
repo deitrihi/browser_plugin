@@ -113,6 +113,10 @@
     return src.startsWith('data:') && src.length < 200 ? '' : absolute(img, src);
   }
 
+  // 보이지 않거나 본문이 아닌 요소
+  const isHidden = (el, style) => style.display === 'none' || style.visibility === 'hidden'
+    || hasClass(el, AD) || hasClass(el, SR_ONLY) || hasClass(el, LINE_NO);
+
   function clean(root) {
     const doc = root.ownerDocument.implementation.createHTMLDocument('');
     const make = (tag, attrs = {}) => {
@@ -140,8 +144,7 @@
       if (DROP.has(tag)) return;
       const style = styleOf(el);
       if (!isRoot) {
-        if (style.display === 'none' || style.visibility === 'hidden') return;
-        if (hasClass(el, AD) || hasClass(el, SR_ONLY) || hasClass(el, LINE_NO)) return;
+        if (isHidden(el, style)) return;
       }
 
       if (tag === 'BR' || tag === 'HR') { out.append(make(tag)); return; }
@@ -335,4 +338,5 @@
   }
 
   NS.clean = clean;
+  NS.dom = { absolute, imageSource, isHidden, DROP, EMBED };
 })();
