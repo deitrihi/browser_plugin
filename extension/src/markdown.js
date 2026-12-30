@@ -28,7 +28,7 @@
     const complex = table.querySelector('[colspan], [rowspan], pre, ul, ol, table, blockquote, h1, h2, h3, h4, h5, h6, hr, details, dl');
     if (complex || !rows.length) return htmlBlock(table);
 
-    const cell = (td) => service.turndown(td.innerHTML)
+    const cell = (td) => service.turndown(td)
       .replace(/\s*\n\s*/g, '<br>').replace(/(<br>)+/g, '<br>')
       .replace(/(?<!\\)\|/g, '\\|')
       .replace(/\}$/, '}<!-- -->');
@@ -37,7 +37,7 @@
     const line = (r) => `| ${Array.from({ length: width }, (_, i) => r[i] ?? '').join(' | ')} |`;
     const hasHead = rows[0].parentElement.tagName === 'THEAD' || [...rows[0].cells].every((c) => c.tagName === 'TH');
     const head = hasHead ? grid.shift() : [];
-    const caption = table.caption ? `${service.turndown(table.caption.innerHTML)}\n\n` : '';
+    const caption = table.caption ? `${service.turndown(table.caption)}\n\n` : '';
     return caption + [line(head), line(Array(width).fill('---')), ...grid.map(line)].join('\n');
   }
 

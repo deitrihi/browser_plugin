@@ -163,3 +163,8 @@ test('원본 페이지를 바꾸지 않는다', () => {
   const { window } = convert('<div class="alert"><img data-src="/a.png"></div>');
   assert.equal(window.document.querySelector('#t').innerHTML, '<div class="alert"><img data-src="/a.png"></div>');
 });
+
+test('pre 안의 언어 표시와 도구 모음은 코드에 섞이지 않는다', () => {
+  assert.equal(convert('<pre><span>js</span><code class="language-js">a\n</code><div><span>js</span></div></pre>').md, '```js\na\n```');
+  assert.equal(convert('<pre><code>a</code>\n<code>b</code></pre>').md, '```\na\nb\n```');
+});

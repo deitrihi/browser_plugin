@@ -96,7 +96,12 @@
       node.childNodes.forEach(visit);
       if (block && (out.length === start || !out.endsWith('\n'))) out += '\n';
     };
-    pre.childNodes.forEach(visit);
+    // <code>가 따로 있으면 그 옆의 요소는 언어 표시나 도구 모음이다.
+    const hasCode = pre.querySelector('code');
+    for (const n of pre.childNodes) {
+      if (hasCode && n.nodeType === 1 && tagOf(n) !== 'CODE' && !n.querySelector('code')) continue;
+      visit(n);
+    }
     return out.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/^\n+|\s+$/g, '');
   }
 
