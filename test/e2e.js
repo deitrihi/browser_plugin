@@ -67,7 +67,8 @@ const measure = (selector) => {
   fs.cpSync(path.join(__dirname, '../extension'), extension, { recursive: true });
   const manifestPath = path.join(extension, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  assert.deepEqual(manifest.permissions, ['activeTab', 'scripting']);
+  assert.deepEqual(manifest.permissions, ['activeTab', 'scripting', 'storage']);
+  assert.equal(manifest.host_permissions, undefined);
   fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, host_permissions: ['http://intra.test/*'] }));
   const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'clip-')), {
     channel: 'chromium',

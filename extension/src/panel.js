@@ -8,7 +8,7 @@
       --line: light-dark(#d5dce5, #344152); --field: light-dark(#f6f8fa, #121922); --accent: light-dark(#1565c0, #64a8f0);
       --on-accent: light-dark(#fff, #0d1826); }
     * { box-sizing: border-box; }
-    .panel { position: fixed; right: 16px; bottom: 16px; width: min(560px, calc(100vw - 32px)); height: min(560px, calc(100vh - 32px));
+    .panel { position: fixed; right: 16px; bottom: 16px; width: min(560px, calc(100vw - 32px)); height: min(620px, calc(100vh - 32px));
       display: flex; flex-direction: column; gap: 12px; padding: 14px; color: var(--fg); background: var(--bg);
       border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 40px rgb(0 0 0 / .3);
       font: 14px/1.5 system-ui, sans-serif; }
@@ -22,7 +22,15 @@
     .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
     textarea { flex: 1; min-height: 0; width: 100%; resize: none; padding: 10px; color: var(--fg); background: var(--field);
       border: 1px solid var(--line); border-radius: 6px; font: 13px/1.6 ui-monospace, Consolas, monospace; tab-size: 2; }
-    .status { margin-left: auto; color: var(--sub); }
+    .status { color: var(--sub); overflow-wrap: anywhere; }
+    .status:empty { display: none; }
+    .status.error { color: light-dark(#b3261e, #ff8a80); }
+    .status a { color: var(--accent); }
+    form { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+    form[hidden] { display: none; }
+    form p { grid-column: 1 / -1; margin: 0; color: var(--sub); }
+    input { min-width: 0; font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+    button:disabled { opacity: .55; cursor: default; }
   `;
 
   const FORMATS = {
@@ -63,11 +71,31 @@
 
     const button = (label, className, onclick) => el('button', { type: 'button', textContent: label, className, onclick });
     const closeButton = button('닫기', 'close', () => { close(); onClose(); });
+
+    // 위키 등록
+    const titleInput = el('input', { id: 'title', value: title });
+    const pathInput = el('input', { id: 'path' });
+    const tagsInput = el('input', { id: 'tags', placeholder: '쉼표로 구분, 선택' });
+    const target = el('p');
+    const submit = el('button', { type: 'submit', className: 'primary', textContent: '등록' });
+    const row = (input, label) => [el('label', { htmlFor: input.id, textContent: label }), input];
+    const form = el('form', { hidden: true }, target, ...row(titleInput, '제목'), ...row(pathInput, '경로'), ...row(tagsInput, '태그'), el('span'), submit);
+    submit.style.justifySelf = 'start';
+    const publishButton = button('위키에 등록', 'publish', openForm);
+    let prefix = '';
+    let pathEdited = false;
+    const suggestPath = () => { if (!pathEdited) pathInput.value = [prefix, titleInput.value.trim().replace(/[\s./\\]+/g, '-')].filter(Boolean).join('/'); };
+    titleInput.addEventListener('input', suggestPath);
+    pathInput.addEventListener('input', () => { pathEdited = true; });
+    form.addEventListener('submit', publish);
+
     const panel = el('section', { className: 'panel' },
       el('header', {}, tablist, closeButton),
       area,
+      form,
       el('footer', {}, button('복사', 'primary copy', copy), button('파일 저장', 'save', save),
-        button('다시 선택', 'again', () => { close(); onReselect(); }), status));
+        button('다시 선택', 'again', () => { close(); onReselect(); }), publishButton),
+      status);
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Wiki.js 변환 결과');
 
@@ -81,7 +109,56 @@
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
       }
-      status.textContent = '';
+      say('');
+    }
+
+    function say(message, isError = false) {
+      status.replaceChildren(message);
+      status.classList.toggle('error', isError);
+    }
+
+    async function send(message) {
+      let reply;
+      try { reply = await chrome.runtime.sendMessage(message); } catch {
+        throw new Error('확장이 업데이트되었습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.');
+      }
+      if (!reply?.ok) throw new Error(reply?.error || '알 수 없는 오류입니다.');
+      return reply;
+    }
+
+    async function openForm(event) {
+      if (!event.isTrusted) return;
+      if (!form.hidden) { form.hidden = true; return; }
+      try {
+        const settings = await send({ type: 'wiki:settings' });
+        if (!settings.configured) { say('새로 열린 설정 화면에서 위키 주소와 API 키를 저장한 뒤 다시 눌러 주세요.'); return; }
+        prefix = settings.prefix;
+        target.textContent = `${settings.host}에 지금 보고 있는 탭의 내용을 등록합니다.`;
+        suggestPath();
+        say('');
+        form.hidden = false;
+        edited = true;
+        titleInput.focus();
+      } catch (error) { say(error.message, true); }
+    }
+
+    async function publish(event) {
+      event.preventDefault();
+      // 페이지의 스크립트가 대신 누르는 것을 막는다.
+      if (!event.isTrusted || submit.disabled) return;
+      submit.disabled = true;
+      say('등록하는 중입니다…');
+      try {
+        const tags = [...new Set(tagsInput.value.split(',').map((t) => t.trim()).filter(Boolean))];
+        const { url } = await send({ type: 'wiki:publish', page: { title: titleInput.value, path: pathInput.value, tags, content: area.value, format } });
+        form.hidden = true;
+        say('등록했습니다. ');
+        status.append(el('a', { href: url, target: '_blank', rel: 'noreferrer', textContent: '문서 열기' }));
+      } catch (error) {
+        say(error.message, true);
+      } finally {
+        submit.disabled = false;
+      }
     }
 
     async function copy() {
@@ -95,7 +172,7 @@
         area.select();
         ok = document.execCommand('copy');
       }
-      status.textContent = ok ? '복사했습니다' : '복사하지 못했습니다. Ctrl+C를 눌러주세요';
+      say(ok ? '복사했습니다' : '복사하지 못했습니다. Ctrl+C를 눌러주세요', !ok);
     }
 
     function save() {
@@ -106,12 +183,12 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      status.textContent = `${link.download} 저장을 시작했습니다`;
+      say(`${link.download} 저장을 시작했습니다`);
     }
 
     function close() { host.remove(); }
 
-    area.addEventListener('input', () => { text[format] = area.value; edited = true; status.textContent = ''; });
+    area.addEventListener('input', () => { text[format] = area.value; edited = true; say(''); });
     // 입력이 페이지 단축키로 새어 나가지 않게 한다.
     for (const type of ['keydown', 'keypress', 'keyup']) {
       panel.addEventListener(type, (event) => {

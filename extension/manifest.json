@@ -1,10 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Wiki.js 영역 변환",
-  "version": "0.2.0",
-  "description": "웹페이지에서 고른 영역을 Wiki.js용 Markdown이나 HTML로 변환합니다.",
+  "version": "0.3.0",
+  "description": "웹페이지에서 고른 영역을 Wiki.js용 Markdown이나 HTML로 변환하고 위키에 등록합니다.",
   "minimum_chrome_version": "123",
-  "permissions": ["activeTab", "scripting"],
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "영역을 골라 Wiki.js용으로 변환",
