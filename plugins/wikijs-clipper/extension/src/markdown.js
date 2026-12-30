@@ -77,19 +77,26 @@
     return service;
   }
 
-  // 줄 끝의 {…}는 Wiki.js가 속성으로 읽어 지워버린다. 빈 주석을 붙여 글자로 남긴다.
-  // 우리가 붙인 {.is-*}는 항상 인용문 바로 다음 줄에 온다.
-  const isCalloutMark = (line) => /^\s*(?:> ?)*\{\.is-\w+\}$/.test(line);
-  function protectBraces(md) {
+  // 코드 블록 밖의 줄만 바꾼다.
+  function outsideFences(md, fn) {
     let fence = null;
     return md.split('\n').map((line, i, all) => {
       const mark = /^[\s>]*(?:(?:[-*]|\d+\.)\s+)*(`{3,}|~{3,})/.exec(line)?.[1];
-      if (mark && !fence) fence = mark;
-      else if (fence) { if (mark && line.trimEnd().endsWith(fence)) fence = null; }
-      else if (/\}$/.test(line) && !(isCalloutMark(line) && /[^\s>]/.test(all[i - 1] ?? ''))) return `${line}<!-- -->`;
-      return line;
+      if (mark && !fence) { fence = mark; return line; }
+      if (fence) {
+        if (mark && line.trimEnd().endsWith(fence)) fence = null;
+        return line;
+      }
+      return fn(line, all[i - 1] ?? '');
     }).join('\n');
   }
+  NS.outsideFences = outsideFences;
+
+  // 줄 끝의 {…}는 Wiki.js가 속성으로 읽어 지워버린다. 빈 주석을 붙여 글자로 남긴다.
+  // 우리가 붙인 {.is-*}는 항상 인용문 바로 다음 줄에 온다.
+  const isCalloutMark = (line) => /^\s*(?:> ?)*\{\.is-\w+\}$/.test(line);
+  const protectBraces = (md) => outsideFences(md, (line, previous) => (
+    /\}$/.test(line) && !(isCalloutMark(line) && /[^\s>]/.test(previous)) ? `${line}<!-- -->` : line));
 
   NS.toMarkdown = (cleaned, { title, url }) => {
     const service = createService();

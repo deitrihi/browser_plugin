@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 require('../extension/wiki.js');
-const { normalizeBase, normalizePath, originPattern, check, publish } = globalThis.WikiApi;
+const { normalizeBase, normalizePath, originPattern, check, publish, uploadImage, normalizeFolder } = globalThis.WikiApi;
 
 // 응답 형식은 Wiki.js 2.5에서 실제로 받은 것이다.
 let server, base, calls, reply;
@@ -11,6 +11,12 @@ before(async () => {
     let body = '';
     req.on('data', (c) => { body += c; }).on('end', () => {
       if (req.url === '/moved/graphql') { res.writeHead(301, { location: '/graphql' }).end(); return; }
+      if (req.url === '/u') {
+        calls.push({ auth: req.headers.authorization, body });
+        const [status, text] = reply();
+        res.writeHead(status).end(text);
+        return;
+      }
       if (req.url !== '/graphql') { res.writeHead(404).end('<html>'); return; }
       const json = JSON.parse(body);
       calls.push({ auth: req.headers.authorization, ...json });
@@ -75,4 +81,24 @@ test('연결 확인은 쓸 수 없는 경로로만 요청한다', async () => {
   run((v) => (/ /.test(v.path) ? result(6005, 'illegal') : result(0, 'ok', { path: v.path })));
   await check({ base, key: 'K' });
   assert.match(calls[0].variables.path, / /);
+});
+
+test('이미지를 내용에 따른 이름으로 올린다', async () => {
+  const png = new Blob(['PNG'], { type: 'image/png' });
+  const folder = { id: 7, slug: 'web-clips' };
+  const s = { base, key: 'K' };
+  run(() => [200, 'ok']);
+  const first = await uploadImage(s, folder, 'https://e.com/a/%EA%B0%80 My.Photo.PNG?x=1', png);
+  assert.match(first, /^\/web-clips\/my-photo-[0-9a-f]{12}\.png$/);
+  assert.match(calls[0].body, /\{"folderId":7\}[\s\S]*filename="my-photo-/);
+  assert.equal(calls[0].auth, 'Bearer K');
+  assert.notEqual(first, await uploadImage(s, folder, 'https://e.com/My.Photo.PNG', new Blob(['X'], { type: 'image/png' })));
+  assert.match(await uploadImage(s, folder, 'https://e.com/x.jpeg', new Blob(['X'], { type: 'application/octet-stream' })), /x-\w+\.jpg$/);
+  await assert.rejects(uploadImage(s, folder, 'https://e.com/x.png', new Blob(['<html>'], { type: 'text/html' })), /이미지 파일이 아닙니다/);
+  run(() => [403, '{}']);
+  await assert.rejects(uploadImage(s, folder, 'https://e.com/x.png', png), (e) => e.fatal && /권한/.test(e.message));
+  run(() => [500, 'File too large']);
+  await assert.rejects(uploadImage(s, folder, 'https://e.com/x.png', png), (e) => !e.fatal && /크기 제한/.test(e.message));
+  assert.equal(normalizeFolder(' '), 'web-clips');
+  assert.equal(normalizeFolder('Game Skill'), 'game-skill');
 });

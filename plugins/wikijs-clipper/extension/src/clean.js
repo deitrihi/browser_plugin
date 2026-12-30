@@ -232,7 +232,7 @@
   }
 
   const unwrap = (el) => el.replaceWith(...el.childNodes);
-  const isEmpty = (el) => !el.textContent.trim() && !el.querySelector('img, hr, input, td, th');
+  const isEmpty = (el) => !el.textContent.trim() && !el.matches('img, input') && !el.querySelector('img, hr, input, td, th');
 
   function normalize(box, make) {
     // 칸이 하나뿐인 표는 배치용이다.

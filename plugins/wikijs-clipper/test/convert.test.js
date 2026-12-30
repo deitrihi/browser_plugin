@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 const MarkdownIt = require('markdown-it');
 
 const ext = (f) => fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8');
-const scripts = ['vendor/turndown.js', 'src/clean.js', 'src/markdown.js', 'src/html.js'].map(ext);
+const scripts = ['vendor/turndown.js', 'src/clean.js', 'src/markdown.js', 'src/html.js', 'src/images.js'].map(ext);
 const page = { title: '문서 [1]', url: 'https://ex.com/docs/page' };
 
 // Wiki.js 2.x가 쓰는 markdown-it 구성과 비슷하게 맞춘 렌더러
@@ -167,4 +167,21 @@ test('원본 페이지를 바꾸지 않는다', () => {
 test('pre 안의 언어 표시와 도구 모음은 코드에 섞이지 않는다', () => {
   assert.equal(convert('<pre><span>js</span><code class="language-js">a\n</code><div><span>js</span></div></pre>').md, '```js\na\n```');
   assert.equal(convert('<pre><code>a</code>\n<code>b</code></pre>').md, '```\na\nb\n```');
+});
+
+test('이미지 주소를 찾아 바꾸되 코드 속 예시는 건드리지 않는다', () => {
+  const { window } = convert('');
+  const { find, rewrite } = window.WikiClip.images;
+  const up = (u) => (u.includes('fail') ? undefined : `/clips/${u.length}.png`);
+  const md = '![a\\]b](https://e.com/a%281%29.png "t") [l](https://e.com/l.png)\n<td><img src="https://e.com/?a=1&amp;b=2" alt=""></td>\n`![x](https://e.com/x.png)`\n```\n![y](https://e.com/y.png)\n```\n![z](https://e.com/fail.png)';
+  assert.deepEqual([...find(md, 'markdown')], ['https://e.com/?a=1&b=2', 'https://e.com/a%281%29.png', 'https://e.com/fail.png'].sort((a, b) => md.replace(/&amp;/g, '&').indexOf(a) - md.replace(/&amp;/g, '&').indexOf(b)));
+  assert.equal(rewrite(md, 'markdown', up), md.replace('https://e.com/a%281%29.png', '/clips/26.png').replace('https://e.com/?a=1&amp;b=2', '/clips/22.png'));
+  const html = '<div style="background-image:url(&quot;https://e.com/b.png&quot;)"><img src="data:image/png;base64,AAA="><a href="https://e.com/l.png">l</a></div>';
+  assert.deepEqual([...find(html, 'styled')], ['data:image/png;base64,AAA=', 'https://e.com/b.png']);
+  assert.equal(rewrite(html, 'styled', up), '<div style="background-image:url(&quot;/clips/19.png&quot;)"><img src="/clips/26.png"><a href="https://e.com/l.png">l</a></div>');
+});
+
+test('문단 태그 없이 놓인 이미지도 남는다', () => {
+  assert.equal(convert('<h2>t</h2><img src="/a.png">').md, '## t\n\n![](https://ex.com/a.png)');
+  assert.equal(convert('<div><a href="/b"><img src="/a.png"></a></div>글').md, '[![](https://ex.com/a.png)](https://ex.com/b)\n\n글');
 });

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['base', 'key', 'prefix', 'locale'];
+const FIELDS = ['base', 'key', 'prefix', 'imageFolder', 'locale'];
 
 function report(text, isError = false) {
   $('status').textContent = text;
@@ -22,6 +22,7 @@ $('form').addEventListener('submit', async (event) => {
       base: WikiApi.normalizeBase($('base').value),
       key: $('key').value.trim(),
       prefix: WikiApi.normalizePath($('prefix').value),
+      imageFolder: WikiApi.normalizeFolder($('imageFolder').value),
       locale: $('locale').value.trim().toLowerCase(),
     };
     const pattern = WikiApi.originPattern(wiki.base);
@@ -36,7 +37,9 @@ $('form').addEventListener('submit', async (event) => {
     await load();
     report('저장했습니다. 연결을 확인하는 중입니다…');
     await WikiApi.check(wiki);
-    report('저장했고, 위키에 문서를 등록할 수 있습니다.');
+    report(await WikiApi.canUpload(wiki)
+      ? '저장했고, 위키에 문서와 이미지를 등록할 수 있습니다.'
+      : '저장했고, 위키에 문서를 등록할 수 있습니다. 이미지를 올리려면 키에 read:assets, write:assets 권한이 필요합니다.');
   } catch (error) {
     report(error.message, true);
   }

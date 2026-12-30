@@ -11,10 +11,13 @@
 
     <label for="key">API 키</label>
     <input id="key" type="password" required autocomplete="off" aria-describedby="key-help">
-    <p id="key-help">위키의 <b>관리 &gt; API 액세스</b>에서 API를 켜고 만듭니다. 문서 읽기와 쓰기 권한만 있는 그룹의 키를 권합니다. 키는 이 브라우저에만 저장됩니다.</p>
+    <p id="key-help">위키의 <b>관리 &gt; API 액세스</b>에서 API를 켜고 만듭니다. 문서와 이미지의 읽기, 쓰기 권한만 있는 그룹의 키를 권합니다. 키는 이 브라우저에만 저장됩니다.</p>
 
     <label for="prefix">기본 경로 <span>선택</span></label>
     <input id="prefix" placeholder="예: 스크랩/게임" autocomplete="off">
+
+    <label for="imageFolder">이미지 폴더 <span>선택</span></label>
+    <input id="imageFolder" placeholder="비우면 web-clips" autocomplete="off" pattern="[a-zA-Z0-9_\-]+" title="영문, 숫자, -, _">
 
     <label for="locale">언어 코드 <span>선택</span></label>
     <input id="locale" placeholder="비우면 위키 기본 언어" autocomplete="off" pattern="[a-zA-Z]{2}(-[a-zA-Z]+)?" title="ko, en, zh-tw 같은 형식">
