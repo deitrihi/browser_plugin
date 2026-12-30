@@ -1,0 +1,19 @@
+{
+  "name": "wikijs-clipper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "웹페이지의 선택 영역을 Wiki.js용 Markdown/HTML로 변환하는 브라우저 확장",
+  "scripts": {
+    "test": "node --test test/convert.test.js",
+    "test:e2e": "node test/e2e.js",
+    "vendor": "cp node_modules/turndown/dist/turndown.js extension/vendor/turndown.js && cp node_modules/turndown/LICENSE extension/vendor/turndown.LICENSE"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "markdown-it": "^11.0.1",
+    "markdown-it-attrs": "^3.0.3",
+    "markdown-it-sub": "^1.0.0",
+    "markdown-it-sup": "^1.0.0",
+    "turndown": "^7.2.5"
+  }
+}
