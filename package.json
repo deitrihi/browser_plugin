@@ -1,0 +1,9 @@
+{
+  "name": "browser-plugins",
+  "private": true,
+  "description": "브라우저 확장 모음. 확장마다 plugins/ 아래 폴더 하나를 쓴다.",
+  "workspaces": ["plugins/*"],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  }
+}
